@@ -314,18 +314,16 @@ object TapeEngine {
 
         // A leading minus on an empty tape is the sign of the starting amount, not a row operator.
         val signed = if (startingRow && draft.pendingOperator == Operator.MINUS) raw.negate() else raw
-        val resolved = if (draft.percent) resolvePercent(signed, operator, tape.total) else signed
-        // Quantise the stored row, not just its label: the rows must add up to the shown total.
-        val rounded = Amounts.round(resolved)
+        val amount = rowAmount(signed, draft.percent, operator, tape.total)
 
-        if (operator == Operator.DIVIDE && Amounts.isZero(rounded)) {
+        if (operator == Operator.DIVIDE && Amounts.isZero(amount)) {
             return tape.copy(error = "Cannot divide by zero")
         }
 
         val row = TapeRow(
             id = tape.nextId,
             operator = operator,
-            amount = rounded,
+            amount = amount,
             expression = draft.expression
         )
         return tape.copy(
@@ -345,15 +343,15 @@ object TapeEngine {
 
         val raw = Amounts.of(draft.digits) ?: return tape.copy(error = "That is not a number")
         val existing = tape.rows[index]
-        val operator = operatorOverride ?: existing.operator
-        val resolved = if (draft.percent) resolvePercent(raw, operator, Tape.evaluate(tape.rows.take(index))) else raw
-        val rounded = Amounts.round(resolved)
-        if (operator == Operator.DIVIDE && Amounts.isZero(rounded)) {
+        val operator = if (index == 0) null else operatorOverride ?: existing.operator
+        val amount = rowAmount(raw, draft.percent, operator, Tape.evaluate(tape.rows.take(index)),
+            keepFraction = index == 0 && draft.expression?.endsWith('%') == true)
+        if (operator == Operator.DIVIDE && Amounts.isZero(amount)) {
             return tape.copy(error = "Cannot divide by zero")
         }
 
         val rows = tape.rows.toMutableList()
-        rows[index] = existing.copy(operator = operator, amount = rounded, expression = draft.expression ?: existing.expression)
+        rows[index] = existing.copy(operator = operator, amount = amount, expression = draft.expression)
         return tape.copy(
             rows = rows,
             draft = Draft(pendingOperator = tape.draft.pendingOperator),
@@ -366,13 +364,18 @@ object TapeEngine {
      * of 200 then "+ 10%", the row resolves to 20 so the total reads 220, which is what a receipt
      * tape reader expects. For x and /, 10% means 0.1.
      */
-    private fun resolvePercent(value: BigDecimal, operator: Operator?, total: BigDecimal): BigDecimal =
-        if (operator == null || operator.isAdditive) {
-            val base = if (operator == null) value else total
-            Amounts.multiply(base, Amounts.divide(value, BigDecimal.valueOf(100)))
-        } else {
-            Amounts.divide(value, BigDecimal.valueOf(100))
+    private fun rowAmount(
+        value: BigDecimal, percent: Boolean, operator: Operator?, total: BigDecimal, keepFraction: Boolean = false
+    ): BigDecimal {
+        val operand = if (percent) value.movePointLeft(2) else value
+        return when {
+            operator == Operator.TIMES || operator == Operator.DIVIDE -> operand
+            keepFraction -> operand
+            !percent -> Amounts.round(value)
+            operator == null -> operand
+            else -> Amounts.round(Amounts.multiply(total, operand))
         }
+    }
 
     private fun restartIfSealed(tape: Tape): Tape =
         if (tape.sealed) {

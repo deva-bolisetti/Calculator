@@ -45,7 +45,7 @@ fun LedgerApp(viewModel: TapeViewModel) {
 
     Scaffold(
         bottomBar = {
-            NavigationBar {
+            NavigationBar(containerColor = androidx.compose.material3.MaterialTheme.colorScheme.surface) {
                 Tab.entries.forEach { item ->
                     NavigationBarItem(
                         selected = tab == item,

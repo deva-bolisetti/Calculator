@@ -8,6 +8,27 @@ import java.math.BigDecimal
 
 class TapeEngineTest {
 
+    @Test
+    fun `fractional percentage retains precision through equals and row editing`() {
+        val tape = tapeOf("15000", "*", "1", ".", "5", "%", "=")
+        assertEquals("225.00", Amounts.format(tape.total))
+        val edited = TapeEngine.equals(TapeEngine.editRow(tape, tape.rows.last().id))
+        assertEquals("225.00", Amounts.format(edited.total))
+    }
+
+    @Test
+    fun `small percentage can be a divisor`() {
+        val tape = tapeOf("1", "/", "0", ".", "1", "%", "=")
+        assertNull(tape.error)
+        assertEquals("1,000.00", Amounts.format(tape.total))
+    }
+
+    @Test
+    fun `standalone percentage can be reused as a factor`() {
+        val tape = tapeOf("1", ".", "5", "%", "=", "*", "15000", "=")
+        assertEquals("225.00", Amounts.format(tape.total))
+    }
+
     private fun tapeOf(vararg keys: String): Tape {
         var tape = Tape()
         keys.forEach { key ->

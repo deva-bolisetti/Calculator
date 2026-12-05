@@ -124,7 +124,7 @@ private fun HistoryCard(entry: HistoryEntry, onOpen: () -> Unit, onDelete: () ->
                         modifier = Modifier.width(20.dp)
                     )
                     Text(
-                        text = Amounts.format(row.amount),
+                        text = Amounts.formatOperand(if (index == 0) row.amount.abs() else row.amount),
                         style = MaterialTheme.typography.bodyMedium,
                         color = MaterialTheme.colorScheme.onSurface
                     )

@@ -1,5 +1,10 @@
 package com.deva.ledgercalc.ui
 
+import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.ui.Alignment
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -11,9 +16,9 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.Undo
 import androidx.compose.material.icons.filled.DeleteSweep
-import androidx.compose.material.icons.filled.Info
-import androidx.compose.material.icons.filled.PictureAsPdf
-import androidx.compose.material.icons.filled.Share
+import androidx.compose.material.icons.filled.MoreVert
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
@@ -48,6 +53,7 @@ fun CalculatorScreen(viewModel: TapeViewModel, onAbout: () -> Unit = {}) {
     val snackbar = remember { SnackbarHostState() }
     val scope = rememberCoroutineScope()
     var confirmClear by remember { mutableStateOf(false) }
+    var menuOpen by remember { mutableStateOf(false) }
     val scrollState = rememberScrollState()
 
     // The newest row and the total are the whole point of the tape, so keep them in view. Waiting
@@ -61,6 +67,7 @@ fun CalculatorScreen(viewModel: TapeViewModel, onAbout: () -> Unit = {}) {
     // rather than a nested Scaffold, which would apply the system insets twice.
     Column(modifier = Modifier.fillMaxSize()) {
         TopAppBar(
+            windowInsets = WindowInsets(0, 0, 0, 0),
             title = { Text("LedgerCalc", style = MaterialTheme.typography.titleLarge) },
             colors = TopAppBarDefaults.topAppBarColors(
                 containerColor = MaterialTheme.colorScheme.background
@@ -78,66 +85,66 @@ fun CalculatorScreen(viewModel: TapeViewModel, onAbout: () -> Unit = {}) {
                 ) {
                     Icon(Icons.Filled.DeleteSweep, contentDescription = "Clear tape")
                 }
-                IconButton(
-                    onClick = { ExportManager.shareText(context, tape) },
-                    enabled = tape.rows.isNotEmpty()
-                ) {
-                    Icon(Icons.Filled.Share, contentDescription = "Share as text")
-                }
-                IconButton(
-                    onClick = { ExportManager.sharePdf(context, tape) },
-                    enabled = tape.rows.isNotEmpty()
-                ) {
-                    Icon(Icons.Filled.PictureAsPdf, contentDescription = "Share as PDF")
-                }
-                IconButton(onClick = onAbout) {
-                    Icon(Icons.Filled.Info, contentDescription = "About")
+                androidx.compose.foundation.layout.Box {
+                    IconButton(onClick = { menuOpen = true }) {
+                        Icon(Icons.Filled.MoreVert, contentDescription = "More options")
+                    }
+                    DropdownMenu(expanded = menuOpen, onDismissRequest = { menuOpen = false }) {
+                        DropdownMenuItem(text = { Text("Share as text") }, enabled = tape.rows.isNotEmpty(),
+                            onClick = { menuOpen = false; ExportManager.shareText(context, tape) })
+                        DropdownMenuItem(text = { Text("Share as PDF") }, enabled = tape.rows.isNotEmpty(),
+                            onClick = { menuOpen = false; ExportManager.sharePdf(context, tape) })
+                        DropdownMenuItem(text = { Text("About") }, onClick = { menuOpen = false; onAbout() })
+                    }
                 }
             }
         )
 
         SnackbarHost(hostState = snackbar)
 
-        Column(
-            modifier = Modifier
-                .weight(1f)
-                .fillMaxWidth()
-                .verticalScroll(scrollState),
-            verticalArrangement = Arrangement.Bottom
-        ) {
-            TapeList(
-                tape = tape,
-                onRowClick = viewModel::editRow,
-                modifier = Modifier.fillMaxWidth()
-            )
-        }
-
-        EntryLine(tape = tape)
-
-        tape.error?.let { message ->
-            Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(horizontal = 20.dp, vertical = 6.dp)
-            ) {
-                Text(
-                    text = message,
-                    style = MaterialTheme.typography.labelMedium,
-                    color = MaterialTheme.colorScheme.error
+        BoxWithConstraints(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+            val wide = maxWidth >= 600.dp
+            val short = maxHeight < 510.dp
+            val tapePane: @Composable (Modifier) -> Unit = { pane ->
+                Column(pane.verticalScroll(scrollState), verticalArrangement = Arrangement.Bottom) {
+                    TapeList(tape, viewModel::editRow, Modifier.fillMaxWidth())
+                    if (!tape.sealed) EntryLine(tape)
+                    tape.error?.let {
+                        Text(it, Modifier.padding(horizontal = 20.dp, vertical = 6.dp),
+                            color = MaterialTheme.colorScheme.error)
+                    }
+                }
+            }
+            val keys: @Composable () -> Unit = {
+                Keypad(
+                    onDigit = viewModel::digit,
+                    onDecimal = viewModel::decimal,
+                    onOperator = viewModel::operator,
+                    onEquals = viewModel::equals,
+                    onPercent = viewModel::percent,
+                    onOpenBracket = viewModel::openBracket,
+                    onCloseBracket = viewModel::closeBracket,
+                    onBackspace = viewModel::backspace
                 )
             }
+            if (wide) {
+                Row(Modifier.widthIn(max = 1120.dp).fillMaxSize(),
+                    verticalAlignment = Alignment.CenterVertically) {
+                    tapePane(Modifier.weight(1f))
+                    Column(Modifier.weight(1f).verticalScroll(rememberScrollState())) { keys() }
+                }
+            } else if (short) {
+                Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState())) {
+                    tapePane(Modifier.fillMaxWidth().height(160.dp))
+                    keys()
+                }
+            } else {
+                Column(Modifier.fillMaxSize()) {
+                    tapePane(Modifier.weight(1f).fillMaxWidth())
+                    keys()
+                }
+            }
         }
-
-        Keypad(
-            onDigit = viewModel::digit,
-            onDecimal = viewModel::decimal,
-            onOperator = viewModel::operator,
-            onEquals = viewModel::equals,
-            onPercent = viewModel::percent,
-            onOpenBracket = viewModel::openBracket,
-            onCloseBracket = viewModel::closeBracket,
-            onBackspace = viewModel::backspace
-        )
     }
 
     if (confirmClear) {

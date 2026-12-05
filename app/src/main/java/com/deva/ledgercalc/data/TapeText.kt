@@ -14,7 +14,7 @@ object TapeText {
         val rows = tape.rows
         if (rows.isEmpty()) return ""
 
-        val amounts = rows.map { Amounts.format(it.amount) }
+        val amounts = rows.map { Amounts.formatOperand(it.amount) }
         val total = Amounts.format(tape.total)
         val width = (amounts + total).maxOf { it.length }
 
@@ -28,7 +28,7 @@ object TapeText {
             } else {
                 row.operator?.symbol ?: "+"
             }
-            val body = amounts[index].removePrefix("-")
+            val body = if (index == 0) amounts[index].removePrefix("-") else amounts[index]
             val expression = row.expression
             builder.append(sign).append(' ')
             builder.append(body.padStart(width))

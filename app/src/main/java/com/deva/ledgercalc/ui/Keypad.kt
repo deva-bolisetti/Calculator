@@ -4,7 +4,8 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
@@ -21,10 +22,6 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.deva.ledgercalc.domain.Operator
 
-/**
- * Keypad. Layout is fixed rather than responsive: the operator column stays on the right edge so
- * the thumb can reach it, and the size of every key is identical so a fast entry never slips.
- */
 @Composable
 fun Keypad(
     onDigit: (Char) -> Unit,
@@ -82,8 +79,7 @@ fun Keypad(
 private fun KeyRow(content: @Composable androidx.compose.foundation.layout.RowScope.() -> Unit) {
     Row(
         modifier = Modifier
-            .fillMaxWidth()
-            .height(62.dp),
+            .fillMaxWidth(),
         horizontalArrangement = Arrangement.spacedBy(8.dp),
         content = content
     )
@@ -93,8 +89,9 @@ private fun KeyRow(content: @Composable androidx.compose.foundation.layout.RowSc
 private fun DigitKey(digit: Char, onDigit: (Char) -> Unit, modifier: Modifier = Modifier) {
     Button(
         onClick = { onDigit(digit) },
-        modifier = modifier.fillMaxWidth().height(62.dp),
-        shape = RoundedCornerShape(10.dp),
+        modifier = modifier.heightIn(min = 52.dp),
+        contentPadding = PaddingValues(horizontal = 4.dp, vertical = 8.dp),
+        shape = RoundedCornerShape(16.dp),
         colors = ButtonDefaults.buttonColors(
             containerColor = MaterialTheme.colorScheme.surfaceVariant,
             contentColor = MaterialTheme.colorScheme.onSurface
@@ -112,8 +109,9 @@ private fun OperatorKey(
 ) {
     Button(
         onClick = { onOperator(operator) },
-        modifier = modifier.fillMaxWidth().height(62.dp),
-        shape = RoundedCornerShape(10.dp),
+        modifier = modifier.heightIn(min = 52.dp),
+        contentPadding = PaddingValues(horizontal = 4.dp, vertical = 8.dp),
+        shape = RoundedCornerShape(16.dp),
         colors = ButtonDefaults.buttonColors(
             containerColor = MaterialTheme.colorScheme.secondary,
             contentColor = MaterialTheme.colorScheme.onSecondary
@@ -132,8 +130,9 @@ private fun FunctionKey(
 ) {
     Button(
         onClick = onClick,
-        modifier = modifier.fillMaxWidth().height(62.dp),
-        shape = RoundedCornerShape(10.dp),
+        modifier = modifier.heightIn(min = 52.dp),
+        contentPadding = PaddingValues(horizontal = 4.dp, vertical = 8.dp),
+        shape = RoundedCornerShape(16.dp),
         colors = ButtonDefaults.buttonColors(
             containerColor = MaterialTheme.colorScheme.surfaceVariant,
             contentColor = MaterialTheme.colorScheme.onSurfaceVariant
@@ -154,8 +153,9 @@ private fun FunctionKey(
 private fun EqualsKey(onEquals: () -> Unit, modifier: Modifier = Modifier) {
     Button(
         onClick = onEquals,
-        modifier = modifier.fillMaxWidth().height(62.dp),
-        shape = RoundedCornerShape(10.dp),
+        modifier = modifier.heightIn(min = 52.dp),
+        contentPadding = PaddingValues(horizontal = 4.dp, vertical = 8.dp),
+        shape = RoundedCornerShape(16.dp),
         colors = ButtonDefaults.buttonColors(
             containerColor = MaterialTheme.colorScheme.primary,
             contentColor = MaterialTheme.colorScheme.onPrimary

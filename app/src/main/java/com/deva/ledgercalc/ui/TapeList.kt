@@ -98,9 +98,9 @@ private fun TapeRowView(row: TapeRow, isEditing: Boolean, onClick: () -> Unit) {
         row.operator == null -> if (row.amount.signum() < 0) "−" else " "
         else -> row.operator.symbol
     }
-    val amountText = Amounts.format(row.amount)
+    val amountText = Amounts.formatOperand(row.amount)
     val negative = row.amount.signum() < 0
-    val body = amountText.removePrefix("-")
+    val body = if (row.isFirst) amountText.removePrefix("-") else amountText
 
     Row(
         modifier = Modifier
@@ -162,6 +162,7 @@ fun EntryLine(tape: Tape, modifier: Modifier = Modifier) {
     val text = when {
         draft.isBracketOpen -> draft.bracketText.orEmpty()
         draft.digits.isEmpty() -> "0"
+        draft.percent -> draft.digits + "%"
         else -> draft.digits
     }
     val operator = draft.pendingOperator
