@@ -1,6 +1,13 @@
 package com.deva.ledgercalc.ui
 
-import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.material3.NavigationRail
+import androidx.compose.material3.NavigationRailItem
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.ui.unit.dp
+import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material.icons.Icons
@@ -39,42 +46,54 @@ fun LedgerApp(viewModel: TapeViewModel) {
     val history by viewModel.history.collectAsStateWithLifecycle()
 
     if (showAbout) {
+        BackHandler { showAbout = false }
         AboutScreen(onBack = { showAbout = false })
         return
     }
 
-    Scaffold(
-        bottomBar = {
-            NavigationBar(containerColor = androidx.compose.material3.MaterialTheme.colorScheme.surface) {
-                Tab.entries.forEach { item ->
-                    NavigationBarItem(
-                        selected = tab == item,
-                        onClick = { tab = item },
-                        icon = { Icon(item.icon, contentDescription = item.label) },
-                        label = { Text(item.label) }
-                    )
+    BoxWithConstraints(Modifier.fillMaxSize()) {
+        val useRail = maxWidth >= 600.dp
+        Scaffold(bottomBar = {
+            if (!useRail) {
+                NavigationBar(containerColor = MaterialTheme.colorScheme.surface) {
+                    Tab.entries.forEach { item ->
+                        NavigationBarItem(
+                            selected = tab == item,
+                            onClick = { tab = item },
+                            icon = { Icon(item.icon, contentDescription = null) },
+                            label = { Text(item.label) }
+                        )
+                    }
                 }
             }
-        }
-    ) { innerPadding ->
-        Column(
-            modifier = Modifier
-                .fillMaxSize()
-                .padding(innerPadding)
-        ) {
-            when (tab) {
-                Tab.CALCULATOR -> CalculatorScreen(
-                    viewModel = viewModel,
-                    onAbout = { showAbout = true }
-                )
-                Tab.HISTORY -> HistoryScreen(
-                    entries = history,
-                    onOpen = { id ->
-                        viewModel.openFromHistory(id)
-                        tab = Tab.CALCULATOR
-                    },
-                    onDelete = viewModel::deleteHistory
-                )
+        }) { padding ->
+            Row(Modifier.fillMaxSize().padding(padding)) {
+                if (useRail) {
+                    NavigationRail(windowInsets = WindowInsets(0, 0, 0, 0)) {
+                        Tab.entries.forEach { item ->
+                            NavigationRailItem(
+                                selected = tab == item,
+                                onClick = { tab = item },
+                                icon = { Icon(item.icon, contentDescription = null) },
+                                label = { Text(item.label) }
+                            )
+                        }
+                    }
+                }
+                when (tab) {
+                    Tab.CALCULATOR -> CalculatorScreen(
+                        viewModel = viewModel,
+                        onAbout = { showAbout = true }
+                    )
+                    Tab.HISTORY -> HistoryScreen(
+                        entries = history,
+                        onOpen = { id ->
+                            viewModel.openFromHistory(id)
+                            tab = Tab.CALCULATOR
+                        },
+                        onDelete = viewModel::deleteHistory
+                    )
+                }
             }
         }
     }

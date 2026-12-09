@@ -10,6 +10,9 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -66,7 +69,7 @@ fun TapeList(
             )
         }
 
-        if (tape.rows.isNotEmpty()) {
+        if (tape.rows.isNotEmpty() && !tape.sealed) {
             Spacer(Modifier.height(6.dp))
             Rule()
             Spacer(Modifier.height(10.dp))
@@ -105,7 +108,8 @@ private fun TapeRowView(row: TapeRow, isEditing: Boolean, onClick: () -> Unit) {
     Row(
         modifier = Modifier
             .fillMaxWidth()
-            .clickable(onClick = onClick)
+            .heightIn(min = 48.dp)
+            .clickable(onClickLabel = "Edit row", onClick = onClick)
             .then(
                 if (isEditing) {
                     Modifier.background(
@@ -159,45 +163,32 @@ private fun Rule() {
 @Composable
 fun EntryLine(tape: Tape, modifier: Modifier = Modifier) {
     val draft = tape.draft
-    val text = when {
+    val value = when {
+        tape.sealed -> Amounts.format(tape.total)
         draft.isBracketOpen -> draft.bracketText.orEmpty()
-        draft.digits.isEmpty() -> "0"
         draft.percent -> draft.digits + "%"
-        else -> draft.digits
+        else -> draft.digits.ifEmpty { "0" }
     }
-    val operator = draft.pendingOperator
-
+    val label = when {
+        tape.sealed -> "Total"
+        draft.isEditing -> "Editing row"
+        else -> "Current entry"
+    }
     Surface(
-        modifier = modifier.fillMaxWidth(),
-        color = MaterialTheme.colorScheme.surfaceVariant
+        modifier = modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 4.dp),
+        shape = RoundedCornerShape(20.dp),
+        color = MaterialTheme.colorScheme.primary,
+        contentColor = MaterialTheme.colorScheme.onPrimary
     ) {
-        Row(
-            modifier = Modifier.padding(horizontal = 20.dp, vertical = 14.dp),
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            if (draft.isEditing) {
-                Text(
-                    text = "EDIT",
-                    style = MaterialTheme.typography.labelMedium,
-                    color = MaterialTheme.colorScheme.secondary
-                )
-                Spacer(Modifier.width(10.dp))
-            }
+        Column(Modifier.padding(horizontal = 18.dp, vertical = 12.dp)) {
+            Text(label, style = MaterialTheme.typography.labelLarge)
+            val prefix = draft.pendingOperator?.symbol?.plus(" ").orEmpty()
             Text(
-                text = operator?.symbol ?: "",
-                style = MaterialTheme.typography.bodyLarge,
-                color = MaterialTheme.colorScheme.secondary,
-                modifier = Modifier.width(22.dp)
-            )
-            Spacer(Modifier.weight(1f))
-            Text(
-                text = text,
-                style = MaterialTheme.typography.displayLarge,
-                color = if (draft.digits.isEmpty() && !draft.isBracketOpen) {
-                    MaterialTheme.colorScheme.onSurfaceVariant
-                } else {
-                    MaterialTheme.colorScheme.onSurface
-                }
+                text = if (tape.sealed) value else prefix + value,
+                modifier = Modifier.align(Alignment.End)
+                    .horizontalScroll(rememberScrollState(), reverseScrolling = true),
+                softWrap = false,
+                style = MaterialTheme.typography.displayLarge
             )
         }
     }

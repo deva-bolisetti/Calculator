@@ -13,8 +13,10 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.grid.GridCells
+import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
+import androidx.compose.foundation.lazy.grid.GridItemSpan
+import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.DeleteOutline
@@ -50,11 +52,16 @@ fun HistoryScreen(
         return
     }
 
-    LazyColumn(
+    LazyVerticalGrid(
+        columns = GridCells.Adaptive(292.dp),
+        horizontalArrangement = Arrangement.spacedBy(12.dp),
         modifier = modifier.fillMaxSize(),
         contentPadding = PaddingValues(horizontal = 16.dp, vertical = 12.dp),
         verticalArrangement = Arrangement.spacedBy(10.dp)
     ) {
+        item(span = { GridItemSpan(maxLineSpan) }) {
+            Text("History", style = MaterialTheme.typography.headlineMedium)
+        }
         items(entries, key = { it.id }) { entry ->
             HistoryCard(entry = entry, onOpen = { onOpen(entry.id) }, onDelete = { onDelete(entry.id) })
         }
@@ -67,7 +74,7 @@ private fun HistoryCard(entry: HistoryEntry, onOpen: () -> Unit, onDelete: () ->
         modifier = Modifier
             .fillMaxWidth()
             .clickable(onClick = onOpen),
-        shape = RoundedCornerShape(12.dp),
+        shape = RoundedCornerShape(20.dp),
         color = MaterialTheme.colorScheme.surfaceVariant
     ) {
         Column(modifier = Modifier.padding(horizontal = 14.dp, vertical = 12.dp)) {
@@ -84,7 +91,7 @@ private fun HistoryCard(entry: HistoryEntry, onOpen: () -> Unit, onDelete: () ->
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
                 Spacer(Modifier.width(4.dp))
-                IconButton(onClick = onDelete, modifier = Modifier.height(32.dp).width(32.dp)) {
+                IconButton(onClick = onDelete) {
                     Icon(
                         imageVector = Icons.Filled.DeleteOutline,
                         contentDescription = "Delete entry",
@@ -96,7 +103,7 @@ private fun HistoryCard(entry: HistoryEntry, onOpen: () -> Unit, onDelete: () ->
             Spacer(Modifier.height(6.dp))
             Text(
                 text = Amounts.format(entry.total),
-                style = MaterialTheme.typography.displayLarge,
+                style = MaterialTheme.typography.headlineLarge,
                 fontWeight = FontWeight.SemiBold,
                 color = if (entry.total.signum() < 0) {
                     MaterialTheme.colorScheme.error

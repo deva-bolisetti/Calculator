@@ -12,6 +12,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
@@ -66,7 +67,7 @@ fun AboutScreen(onBack: () -> Unit, modifier: Modifier = Modifier) {
     // System back must return to the calculator rather than leave the app.
     BackHandler(onBack = onBack)
 
-    Column(modifier = modifier.fillMaxSize()) {
+    Column(modifier = modifier.fillMaxSize(), horizontalAlignment = Alignment.CenterHorizontally) {
         TopAppBar(
             title = { Text("About", style = MaterialTheme.typography.titleLarge) },
             navigationIcon = {
@@ -84,6 +85,7 @@ fun AboutScreen(onBack: () -> Unit, modifier: Modifier = Modifier) {
         Column(
             modifier = Modifier
                 .weight(1f)
+                .widthIn(max = 720.dp)
                 .fillMaxWidth()
                 .verticalScroll(rememberScrollState())
                 .padding(horizontal = 16.dp, vertical = 8.dp),
@@ -202,7 +204,7 @@ fun AboutScreen(onBack: () -> Unit, modifier: Modifier = Modifier) {
 private fun Card(content: @Composable () -> Unit) {
     Surface(
         modifier = Modifier.fillMaxWidth(),
-        shape = RoundedCornerShape(12.dp),
+        shape = RoundedCornerShape(20.dp),
         color = MaterialTheme.colorScheme.surfaceVariant
     ) {
         Column(modifier = Modifier.padding(horizontal = 14.dp, vertical = 14.dp)) {

@@ -91,7 +91,7 @@ private fun DigitKey(digit: Char, onDigit: (Char) -> Unit, modifier: Modifier = 
         onClick = { onDigit(digit) },
         modifier = modifier.heightIn(min = 52.dp),
         contentPadding = PaddingValues(horizontal = 4.dp, vertical = 8.dp),
-        shape = RoundedCornerShape(16.dp),
+        shape = RoundedCornerShape(12.dp),
         colors = ButtonDefaults.buttonColors(
             containerColor = MaterialTheme.colorScheme.surfaceVariant,
             contentColor = MaterialTheme.colorScheme.onSurface
@@ -111,10 +111,10 @@ private fun OperatorKey(
         onClick = { onOperator(operator) },
         modifier = modifier.heightIn(min = 52.dp),
         contentPadding = PaddingValues(horizontal = 4.dp, vertical = 8.dp),
-        shape = RoundedCornerShape(16.dp),
+        shape = RoundedCornerShape(12.dp),
         colors = ButtonDefaults.buttonColors(
-            containerColor = MaterialTheme.colorScheme.secondary,
-            contentColor = MaterialTheme.colorScheme.onSecondary
+            containerColor = MaterialTheme.colorScheme.secondaryContainer,
+            contentColor = MaterialTheme.colorScheme.onSecondaryContainer
         )
     ) {
         Text(operator.symbol, style = MaterialTheme.typography.titleLarge)
@@ -132,7 +132,7 @@ private fun FunctionKey(
         onClick = onClick,
         modifier = modifier.heightIn(min = 52.dp),
         contentPadding = PaddingValues(horizontal = 4.dp, vertical = 8.dp),
-        shape = RoundedCornerShape(16.dp),
+        shape = RoundedCornerShape(12.dp),
         colors = ButtonDefaults.buttonColors(
             containerColor = MaterialTheme.colorScheme.surfaceVariant,
             contentColor = MaterialTheme.colorScheme.onSurfaceVariant
@@ -155,7 +155,7 @@ private fun EqualsKey(onEquals: () -> Unit, modifier: Modifier = Modifier) {
         onClick = onEquals,
         modifier = modifier.heightIn(min = 52.dp),
         contentPadding = PaddingValues(horizontal = 4.dp, vertical = 8.dp),
-        shape = RoundedCornerShape(16.dp),
+        shape = RoundedCornerShape(12.dp),
         colors = ButtonDefaults.buttonColors(
             containerColor = MaterialTheme.colorScheme.primary,
             contentColor = MaterialTheme.colorScheme.onPrimary

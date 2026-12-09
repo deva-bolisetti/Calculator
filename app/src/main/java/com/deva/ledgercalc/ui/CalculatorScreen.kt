@@ -108,7 +108,7 @@ fun CalculatorScreen(viewModel: TapeViewModel, onAbout: () -> Unit = {}) {
             val tapePane: @Composable (Modifier) -> Unit = { pane ->
                 Column(pane.verticalScroll(scrollState), verticalArrangement = Arrangement.Bottom) {
                     TapeList(tape, viewModel::editRow, Modifier.fillMaxWidth())
-                    if (!tape.sealed) EntryLine(tape)
+                    EntryLine(tape)
                     tape.error?.let {
                         Text(it, Modifier.padding(horizontal = 20.dp, vertical = 6.dp),
                             color = MaterialTheme.colorScheme.error)
@@ -135,7 +135,7 @@ fun CalculatorScreen(viewModel: TapeViewModel, onAbout: () -> Unit = {}) {
                 }
             } else if (short) {
                 Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState())) {
-                    tapePane(Modifier.fillMaxWidth().height(160.dp))
+                    tapePane(Modifier.fillMaxWidth().height(220.dp))
                     keys()
                 }
             } else {
