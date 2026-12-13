@@ -13,8 +13,8 @@ android {
         applicationId = "com.deva.ledgercalc"
         minSdk = 26
         targetSdk = 37
-        versionCode = 3
-        versionName = "2.1"
+        versionCode = 4
+        versionName = "2.1.1"
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
@@ -26,8 +26,8 @@ android {
     buildTypes {
         release {
             optimization {
-                enable = true
-                packageScope = setOf("androidx.**", "kotlin.**", "kotlinx.**")
+                // Scoped R8 repackaging in 2.1 broke access between Kotlin collection classes.
+                enable = false
             }
         }
     }
