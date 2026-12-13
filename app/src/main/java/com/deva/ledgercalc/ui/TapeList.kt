@@ -2,194 +2,105 @@ package com.deva.ledgercalc.ui
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.PaddingValues
-import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Backspace
-import androidx.compose.material3.Icon
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Surface
-import androidx.compose.material3.Text
+import androidx.compose.material3.*
 import androidx.compose.runtime.Composable
+import androidx.compose.foundation.text.BasicTextField
+import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.graphics.SolidColor
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.text.input.TextFieldValue
+import androidx.compose.runtime.remember
+import androidx.compose.ui.ExperimentalComposeUiApi
+import androidx.compose.ui.platform.InterceptPlatformTextInput
+import kotlinx.coroutines.awaitCancellation
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import com.deva.ledgercalc.domain.Amounts
 import com.deva.ledgercalc.domain.Tape
-import com.deva.ledgercalc.domain.TapeRow
-import java.math.BigDecimal
+import com.deva.ledgercalc.domain.displayLines
 
-/**
- * The tape: one line per committed value, operator in a fixed left gutter, amounts right-aligned
- * so the digit columns line up. The total sits under a rule, like a printed slip.
- */
+@OptIn(ExperimentalComposeUiApi::class)
 @Composable
 fun TapeList(
-    tape: Tape,
-    onRowClick: (Long) -> Unit,
-    modifier: Modifier = Modifier,
-    contentPadding: PaddingValues = PaddingValues(horizontal = 20.dp, vertical = 12.dp)
+    tape: Tape, onRowClick: (Long) -> Unit, field: TextFieldValue,
+    onFieldChange: (TextFieldValue) -> Unit, modifier: Modifier = Modifier
 ) {
-    val total = tape.total
-    val negative = total.signum() < 0
-    val totalText = Amounts.format(total)
-
-    Column(
-        modifier = modifier.padding(contentPadding),
-        verticalArrangement = Arrangement.Bottom
-    ) {
-        if (tape.rows.isEmpty()) {
-            Text(
-                text = "Type a number to start the tape.",
-                style = MaterialTheme.typography.bodyMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant
-            )
-        }
-
-        tape.rows.forEach { row ->
-            TapeRowView(
-                row = row,
-                isEditing = tape.draft.editingId == row.id,
-                onClick = { onRowClick(row.id) }
-            )
-        }
-
-        if (tape.rows.isNotEmpty() && !tape.sealed) {
-            Spacer(Modifier.height(6.dp))
-            Rule()
-            Spacer(Modifier.height(10.dp))
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                Text(
-                    text = "=",
-                    style = MaterialTheme.typography.titleLarge,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    modifier = Modifier.width(28.dp)
-                )
-                Spacer(Modifier.weight(1f))
-                Text(
-                    text = totalText,
-                    style = MaterialTheme.typography.displayLarge,
-                    fontWeight = FontWeight.SemiBold,
-                    color = if (negative) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurface
-                )
+    val lines = remember(tape) { tape.displayLines() }
+    val colors = MaterialTheme.colorScheme
+    Column(modifier.padding(horizontal = 12.dp, vertical = 6.dp)) {
+        if (lines.isEmpty()) {
+            Text("Type a number to start the tape.", Modifier.padding(8.dp))
+        } else {
+            Row(Modifier.fillMaxWidth().padding(8.dp), horizontalArrangement = Arrangement.SpaceBetween) {
+                Text("Entry", style = MaterialTheme.typography.labelLarge)
+                Text("Running total", style = MaterialTheme.typography.labelLarge)
             }
         }
-    }
-}
-
-@Composable
-private fun TapeRowView(row: TapeRow, isEditing: Boolean, onClick: () -> Unit) {
-    val gutter = when {
-        row.operator == null -> if (row.amount.signum() < 0) "−" else " "
-        else -> row.operator.symbol
-    }
-    val amountText = Amounts.formatOperand(row.amount)
-    val negative = row.amount.signum() < 0
-    val body = if (row.isFirst) amountText.removePrefix("-") else amountText
-
-    Row(
-        modifier = Modifier
-            .fillMaxWidth()
-            .heightIn(min = 48.dp)
-            .clickable(onClickLabel = "Edit row", onClick = onClick)
-            .then(
-                if (isEditing) {
-                    Modifier.background(
-                        color = MaterialTheme.colorScheme.surfaceVariant,
-                        shape = RoundedCornerShape(6.dp)
-                    )
-                } else {
-                    Modifier
+        lines.forEach { line ->
+            val active = line.rowId != null && line.rowId == tape.draft.editingId
+            val action = line.rowId?.takeUnless { active }?.let { id ->
+                Modifier.clickable(onClickLabel = "Edit row") { onRowClick(id) }
+            } ?: Modifier
+            Row(
+                Modifier.fillMaxWidth().then(action)
+                    .background(if (line.status != null) colors.secondaryContainer else colors.surface,
+                        RoundedCornerShape(8.dp))
+                    .heightIn(min = 48.dp).padding(8.dp),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Column(Modifier.weight(1f)) {
+                    if (active && !tape.draft.isBracketOpen) {
+                        val focus = remember(line.rowId) { FocusRequester() }
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            tape.draft.pendingOperator?.let { Text(it.symbol + " ") }
+                            // The calculator keypad owns numeric input; tapping the caret must not move it.
+                            InterceptPlatformTextInput(interceptor = { _, _ -> awaitCancellation() }) {
+                                BasicTextField(
+                                    value = field, onValueChange = onFieldChange,
+                                    modifier = Modifier.weight(1f).focusRequester(focus)
+                                        .semantics { contentDescription = "Edit amount" },
+                                    textStyle = MaterialTheme.typography.bodyLarge.copy(color = colors.onSecondaryContainer),
+                                    cursorBrush = SolidColor(colors.onSecondaryContainer),
+                                    singleLine = true,
+                                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal, showKeyboardOnFocus = false)
+                                )
+                            }
+                            if (tape.draft.percent) Text("%")
+                        }
+                        LaunchedEffect(line.rowId) { focus.requestFocus() }
+                    } else {
+                        Text(line.entry, style = MaterialTheme.typography.bodyLarge)
+                    }
+                    line.status?.let { Text(it, style = MaterialTheme.typography.labelSmall) }
                 }
-            )
-            .padding(vertical = 4.dp, horizontal = if (isEditing) 6.dp else 0.dp),
-        verticalAlignment = Alignment.CenterVertically
-    ) {
-        Text(
-            text = gutter,
-            style = MaterialTheme.typography.bodyLarge,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-            modifier = Modifier.width(28.dp)
-        )
-
-        if (row.expression != null) {
-            Text(
-                text = row.expression,
-                style = MaterialTheme.typography.bodyMedium,
-                color = MaterialTheme.colorScheme.secondary
-            )
-            Spacer(Modifier.width(8.dp))
+                Text(line.total?.let(Amounts::format) ?: "—", Modifier.weight(1f),
+                    textAlign = TextAlign.End, style = MaterialTheme.typography.titleMedium)
+            }
+            HorizontalDivider(color = colors.outline.copy(alpha = 0.35f))
         }
-
-        Spacer(Modifier.weight(1f))
-
-        Text(
-            text = body,
-            style = MaterialTheme.typography.bodyLarge,
-            color = if (negative) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurface
-        )
-    }
-}
-
-@Composable
-private fun Rule() {
-    Box(
-        modifier = Modifier
-            .fillMaxWidth()
-            .height(1.dp)
-            .background(MaterialTheme.colorScheme.outline)
-    )
-}
-
-/** Entry line: the number being typed, with the operator that will be applied to it. */
-@Composable
-fun EntryLine(tape: Tape, modifier: Modifier = Modifier) {
-    val draft = tape.draft
-    val value = when {
-        tape.sealed -> Amounts.format(tape.total)
-        draft.isBracketOpen -> draft.bracketText.orEmpty()
-        draft.percent -> draft.digits + "%"
-        else -> draft.digits.ifEmpty { "0" }
-    }
-    val label = when {
-        tape.sealed -> "Total"
-        draft.isEditing -> "Editing row"
-        else -> "Current entry"
-    }
-    Surface(
-        modifier = modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 4.dp),
-        shape = RoundedCornerShape(20.dp),
-        color = MaterialTheme.colorScheme.primary,
-        contentColor = MaterialTheme.colorScheme.onPrimary
-    ) {
-        Column(Modifier.padding(horizontal = 18.dp, vertical = 12.dp)) {
-            Text(label, style = MaterialTheme.typography.labelLarge)
-            val prefix = draft.pendingOperator?.symbol?.plus(" ").orEmpty()
-            Text(
-                text = if (tape.sealed) value else prefix + value,
-                modifier = Modifier.align(Alignment.End)
-                    .horizontalScroll(rememberScrollState(), reverseScrolling = true),
-                softWrap = false,
-                style = MaterialTheme.typography.displayLarge
-            )
+        val pending = tape.draft.pendingOperator?.symbol?.takeIf { !tape.sealed && lines.none { it.status != null } }
+        Surface(Modifier.fillMaxWidth().padding(top = 8.dp), shape = RoundedCornerShape(20.dp),
+            color = colors.primary, contentColor = colors.onPrimary) {
+            Column(Modifier.padding(horizontal = 18.dp, vertical = 12.dp)) {
+                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+                    Text(if (tape.sealed) "Final total" else "Live total", style = MaterialTheme.typography.labelLarge)
+                    pending?.let { Text(it, style = MaterialTheme.typography.labelLarge) }
+                }
+                Text(if (lines.isEmpty()) "0.00" else lines.last().total?.let(Amounts::format) ?: "—",
+                    Modifier.align(Alignment.End).horizontalScroll(rememberScrollState(), reverseScrolling = true),
+                    softWrap = false, style = MaterialTheme.typography.displayLarge)
+            }
         }
     }
 }

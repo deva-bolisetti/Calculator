@@ -15,6 +15,8 @@ data class HistoryEntry(
 ) {
     val total: BigDecimal get() = Tape.evaluate(rows)
 
+    val displayedTotal: BigDecimal get() = Amounts.round(total)
+
     val rowCount: Int get() = rows.size
 }
 

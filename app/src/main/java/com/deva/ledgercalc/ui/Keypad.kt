@@ -32,6 +32,8 @@ fun Keypad(
     onOpenBracket: () -> Unit,
     onCloseBracket: () -> Unit,
     onBackspace: () -> Unit,
+    onClear: () -> Unit,
+    clearEnabled: Boolean,
     modifier: Modifier = Modifier
 ) {
     Surface(color = MaterialTheme.colorScheme.background) {
@@ -41,12 +43,6 @@ fun Keypad(
                 .padding(horizontal = 10.dp, vertical = 8.dp),
             verticalArrangement = Arrangement.spacedBy(8.dp)
         ) {
-            KeyRow {
-                FunctionKey("(", onOpenBracket, Modifier.weight(1f))
-                FunctionKey(")", onCloseBracket, Modifier.weight(1f))
-                FunctionKey("%", onPercent, Modifier.weight(1f))
-                FunctionKey("", onBackspace, Modifier.weight(1f), isIcon = true)
-            }
             KeyRow {
                 DigitKey('7', onDigit, Modifier.weight(1f))
                 DigitKey('8', onDigit, Modifier.weight(1f))
@@ -70,6 +66,13 @@ fun Keypad(
                 FunctionKey(".", onDecimal, Modifier.weight(1f))
                 EqualsKey(onEquals, Modifier.weight(1f))
                 OperatorKey(Operator.PLUS, onOperator, Modifier.weight(1f))
+            }
+            KeyRow {
+                FunctionKey("Clear", onClear, Modifier.weight(1.2f), enabled = clearEnabled)
+                FunctionKey("(", onOpenBracket, Modifier.weight(1f))
+                FunctionKey(")", onCloseBracket, Modifier.weight(1f))
+                FunctionKey("%", onPercent, Modifier.weight(1f))
+                FunctionKey("", onBackspace, Modifier.weight(1f), isIcon = true)
             }
         }
     }
@@ -126,10 +129,12 @@ private fun FunctionKey(
     label: String,
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
-    isIcon: Boolean = false
+    isIcon: Boolean = false,
+    enabled: Boolean = true
 ) {
     Button(
         onClick = onClick,
+        enabled = enabled,
         modifier = modifier.heightIn(min = 52.dp),
         contentPadding = PaddingValues(horizontal = 4.dp, vertical = 8.dp),
         shape = RoundedCornerShape(12.dp),

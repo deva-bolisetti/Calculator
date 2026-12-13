@@ -1,6 +1,17 @@
 package com.deva.ledgercalc.ui
 
-import androidx.compose.foundation.background
+import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.rememberScrollState
+import androidx.activity.compose.BackHandler
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.material3.Button
+import androidx.compose.material3.TextButton
+import androidx.compose.material3.FilterChip
+import com.deva.ledgercalc.domain.Operator
+import com.deva.ledgercalc.domain.Tape
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -45,6 +56,7 @@ fun HistoryScreen(
     entries: List<HistoryEntry>,
     onOpen: (Long) -> Unit,
     onDelete: (Long) -> Unit,
+    onCombine: (List<Long>, Operator) -> Unit,
     modifier: Modifier = Modifier
 ) {
     if (entries.isEmpty()) {
@@ -52,18 +64,70 @@ fun HistoryScreen(
         return
     }
 
-    LazyVerticalGrid(
-        columns = GridCells.Adaptive(292.dp),
-        horizontalArrangement = Arrangement.spacedBy(12.dp),
-        modifier = modifier.fillMaxSize(),
-        contentPadding = PaddingValues(horizontal = 16.dp, vertical = 12.dp),
-        verticalArrangement = Arrangement.spacedBy(10.dp)
-    ) {
-        item(span = { GridItemSpan(maxLineSpan) }) {
+    var selecting by rememberSaveable { mutableStateOf(false) }
+    var ids by rememberSaveable { mutableStateOf(longArrayOf()) }
+    var operator by rememberSaveable { mutableStateOf(Operator.PLUS) }
+    BackHandler(enabled = selecting) { selecting = false }
+    Column(modifier.fillMaxSize().padding(horizontal = 16.dp)) {
+        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.SpaceBetween) {
             Text("History", style = MaterialTheme.typography.headlineMedium)
+            TextButton(enabled = selecting || entries.size >= 2, onClick = {
+                selecting = !selecting
+                ids = longArrayOf()
+                operator = Operator.PLUS
+            }) { Text(if (selecting) "Cancel" else "Select results") }
         }
-        items(entries, key = { it.id }) { entry ->
-            HistoryCard(entry = entry, onOpen = { onOpen(entry.id) }, onDelete = { onDelete(entry.id) })
+        LazyVerticalGrid(
+            columns = GridCells.Adaptive(292.dp),
+            horizontalArrangement = Arrangement.spacedBy(12.dp),
+            modifier = Modifier.weight(1f),
+            contentPadding = PaddingValues(vertical = 8.dp),
+            verticalArrangement = Arrangement.spacedBy(10.dp)
+        ) {
+            items(entries, key = { it.id }) { entry ->
+                if (selecting) {
+                    val order = ids.indexOf(entry.id)
+                    FilterChip(
+                        selected = order >= 0,
+                        onClick = {
+                            ids = if (order < 0) ids + entry.id else ids.filterNot { it == entry.id }.toLongArray()
+                        },
+                        label = {
+                            Column(Modifier.padding(vertical = 6.dp)) {
+                                Text(Amounts.format(entry.total), style = MaterialTheme.typography.titleLarge)
+                                Text(formatTimestamp(entry.savedAt), style = MaterialTheme.typography.labelMedium)
+                            }
+                        },
+                        leadingIcon = if (order < 0) null else ({ Text((order + 1).toString()) })
+                    )
+                } else {
+                    HistoryCard(entry, onOpen = { onOpen(entry.id) }, onDelete = { onDelete(entry.id) })
+                }
+            }
+        }
+        if (selecting) {
+            val byId = entries.associateBy { it.id }
+            val selected = ids.toList().mapNotNull(byId::get)
+            if (selected.size < 2) {
+                Text(if (selected.isEmpty()) "Select the first result" else "Select another result",
+                    Modifier.padding(vertical = 12.dp))
+            } else {
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    FilterChip(operator == Operator.PLUS, { operator = Operator.PLUS }, { Text("Add") })
+                    FilterChip(operator == Operator.MINUS, { operator = Operator.MINUS }, { Text("Subtract") })
+                    if (operator == Operator.MINUS) {
+                        TextButton(onClick = { ids = ids.reversedArray() }) { Text(if (ids.size == 2) "Swap order" else "Reverse order") }
+                    }
+                }
+                val operands = selected.map { it.displayedTotal }
+                val result = operands.reduce { sum, number -> Tape.applyOperator(sum, operator, number) }
+                Text(operands.joinToString(" ${operator.symbol} ", postfix = " = ${Amounts.format(result)}") { Amounts.format(it) },
+                    modifier = Modifier.horizontalScroll(rememberScrollState(), reverseScrolling = true),
+                    softWrap = false, style = MaterialTheme.typography.titleMedium)
+                Button(onClick = { onCombine(ids.toList(), operator) },
+                    modifier = Modifier.fillMaxWidth().padding(vertical = 8.dp)) { Text("Save as new tape") }
+            }
         }
     }
 }

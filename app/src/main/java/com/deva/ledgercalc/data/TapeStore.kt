@@ -34,6 +34,10 @@ class TapeStore(context: Context) {
         prefs.edit().putString(KEY_TAPE, encode(tape)).apply()
     }
 
+    fun saveCalculation(tape: Tape, history: List<HistoryEntry>) {
+        prefs.edit().putString(KEY_TAPE, encode(tape)).putString(KEY_HISTORY, encodeHistory(history)).apply()
+    }
+
     fun loadHistory(): List<HistoryEntry> {
         val raw = prefs.getString(KEY_HISTORY, null) ?: return emptyList()
         return try {

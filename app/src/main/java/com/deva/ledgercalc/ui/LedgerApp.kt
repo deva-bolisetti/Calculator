@@ -91,6 +91,9 @@ fun LedgerApp(viewModel: TapeViewModel) {
                             viewModel.openFromHistory(id)
                             tab = Tab.CALCULATOR
                         },
+                        onCombine = { ids, operator ->
+                            if (viewModel.combineHistory(ids, operator)) tab = Tab.CALCULATOR
+                        },
                         onDelete = viewModel::deleteHistory
                     )
                 }

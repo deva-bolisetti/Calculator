@@ -15,7 +15,6 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.Undo
-import androidx.compose.material.icons.filled.DeleteSweep
 import androidx.compose.material.icons.filled.MoreVert
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
@@ -38,6 +37,9 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.withFrameNanos
+import androidx.compose.ui.text.TextRange
+import androidx.compose.ui.text.input.TextFieldValue
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
@@ -56,9 +58,28 @@ fun CalculatorScreen(viewModel: TapeViewModel, onAbout: () -> Unit = {}) {
     var menuOpen by remember { mutableStateOf(false) }
     val scrollState = rememberScrollState()
 
+    val draft = tape.draft
+    val editingNumber = draft.isEditing && !draft.isBracketOpen
+    var selection by rememberSaveable(draft.editingId, stateSaver = TextFieldValue.Saver) {
+        mutableStateOf(TextFieldValue(draft.digits, TextRange(draft.digits.length)))
+    }
+    val field = selection.copy(text = draft.digits)
+    fun changeField(next: TextFieldValue) {
+        if (next.text != field.text && !viewModel.changeEditedDigits(next.text)) return
+        selection = next
+    }
+    fun editAtCursor(insert: String) {
+        val start = field.selection.min
+        val end = field.selection.max
+        val from = if (insert.isEmpty() && start == end) (start - 1).coerceAtLeast(0) else start
+        val text = field.text.replaceRange(from, end, insert)
+        changeField(TextFieldValue(text, TextRange(from + insert.length)))
+    }
+
     // The newest row and the total are the whole point of the tape, so keep them in view. Waiting
     // a frame lets layout settle first, otherwise maxValue is the previous, shorter value.
     LaunchedEffect(tape.rows.size, tape.preview) {
+        if (draft.isEditing) return@LaunchedEffect
         withFrameNanos { }
         scrollState.animateScrollTo(scrollState.maxValue)
     }
@@ -78,12 +99,6 @@ fun CalculatorScreen(viewModel: TapeViewModel, onAbout: () -> Unit = {}) {
                     enabled = tape.rows.isNotEmpty() || tape.draft.hasAmount || tape.archived != null
                 ) {
                     Icon(Icons.AutoMirrored.Filled.Undo, contentDescription = "Undo")
-                }
-                IconButton(
-                    onClick = { confirmClear = true },
-                    enabled = tape.rows.isNotEmpty()
-                ) {
-                    Icon(Icons.Filled.DeleteSweep, contentDescription = "Clear tape")
                 }
                 androidx.compose.foundation.layout.Box {
                     IconButton(onClick = { menuOpen = true }) {
@@ -107,8 +122,7 @@ fun CalculatorScreen(viewModel: TapeViewModel, onAbout: () -> Unit = {}) {
             val short = maxHeight < 510.dp
             val tapePane: @Composable (Modifier) -> Unit = { pane ->
                 Column(pane.verticalScroll(scrollState), verticalArrangement = Arrangement.Bottom) {
-                    TapeList(tape, viewModel::editRow, Modifier.fillMaxWidth())
-                    EntryLine(tape)
+                    TapeList(tape, viewModel::editRow, field, ::changeField, Modifier.fillMaxWidth())
                     tape.error?.let {
                         Text(it, Modifier.padding(horizontal = 20.dp, vertical = 6.dp),
                             color = MaterialTheme.colorScheme.error)
@@ -117,14 +131,16 @@ fun CalculatorScreen(viewModel: TapeViewModel, onAbout: () -> Unit = {}) {
             }
             val keys: @Composable () -> Unit = {
                 Keypad(
-                    onDigit = viewModel::digit,
-                    onDecimal = viewModel::decimal,
+                    onDigit = { if (editingNumber) editAtCursor(it.toString()) else viewModel.digit(it) },
+                    onDecimal = { if (editingNumber) editAtCursor(".") else viewModel.decimal() },
                     onOperator = viewModel::operator,
                     onEquals = viewModel::equals,
                     onPercent = viewModel::percent,
                     onOpenBracket = viewModel::openBracket,
                     onCloseBracket = viewModel::closeBracket,
-                    onBackspace = viewModel::backspace
+                    onBackspace = { if (editingNumber) editAtCursor("") else viewModel.backspace() },
+                    onClear = { confirmClear = true },
+                    clearEnabled = tape.rows.isNotEmpty()
                 )
             }
             if (wide) {
