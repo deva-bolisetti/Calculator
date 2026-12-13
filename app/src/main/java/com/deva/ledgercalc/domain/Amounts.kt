@@ -8,12 +8,12 @@ import java.math.RoundingMode
  * Formatting and arithmetic rules shared by the whole app.
  *
  * Amounts are always [BigDecimal]: 0.1 + 0.2 must read 0.30 on a tool whose entire purpose is
- * letting a person re-check the figures by eye. Every committed row is rounded to [SCALE] places,
+ * letting a person re-check the figures by eye. Monetary entries are rounded to [SCALE] places,
  * so the rows a user reads always add up to the total a user reads.
  */
 object Amounts {
 
-    /** Display and storage precision. Rows are quantised to this many decimal places. */
+    /** Monetary display precision. Factors may carry more places. */
     const val SCALE = 2
 
     /** Division precision. Kept at 10 dp internally; the committed row is then rounded. */
@@ -48,6 +48,10 @@ object Amounts {
      * 1000 -> "1,000.00", 494 -> "494.00", 0.5 -> "0.50".
      */
     fun format(value: BigDecimal): String = group(round(value).toPlainString())
+
+    fun formatOperand(value: BigDecimal): String =
+        if (value.stripTrailingZeros().scale() > SCALE) group(value.stripTrailingZeros().toPlainString())
+        else format(value)
 
     /** Inserts thousands separators into the integer part only. */
     private fun group(plain: String): String {

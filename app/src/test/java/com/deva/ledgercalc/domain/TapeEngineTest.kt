@@ -8,6 +8,55 @@ import java.math.BigDecimal
 
 class TapeEngineTest {
 
+    @Test
+    fun `fractional percentage retains precision through equals and row editing`() {
+        val tape = tapeOf("15000", "*", "1", ".", "5", "%", "=")
+        assertEquals("225.00", Amounts.format(tape.total))
+        val edited = TapeEngine.equals(TapeEngine.editRow(tape, tape.rows.last().id))
+        assertEquals("225.00", Amounts.format(edited.total))
+    }
+
+    @Test
+    fun `small percentage can be a divisor`() {
+        val tape = tapeOf("1", "/", "0", ".", "1", "%", "=")
+        assertNull(tape.error)
+        assertEquals("1,000.00", Amounts.format(tape.total))
+    }
+
+    @Test
+    fun `standalone percentage can be reused as a factor`() {
+        val tape = tapeOf("1", ".", "5", "%", "=", "*", "15000", "=")
+        assertEquals("225.00", Amounts.format(tape.total))
+    }
+
+    @Test
+    fun `live addition shows each subtotal before and after equals`() {
+        val tape = tapeOf("10", "+", "20", "+", "30")
+        val expected = listOf("10.00", "30.00", "60.00")
+        assertEquals(expected, tape.displayLines().map { Amounts.format(it.total!!) })
+        assertEquals("Typing", tape.displayLines().last().status)
+        assertEquals(2, tape.rows.size)
+        val finished = TapeEngine.equals(tape).displayLines()
+        assertEquals(expected, finished.map { Amounts.format(it.total!!) })
+        assertNull(finished.last().status)
+    }
+
+    @Test
+    fun `editing a prior row recalculates subsequent subtotals`() {
+        val tape = tapeOf("10", "+", "20", "+", "30", "=")
+        val edit = TapeEngine.editRow(tape, tape.rows.first().id)
+        val changed = TapeEngine.digit(TapeEngine.backspace(edit), '5')
+        assertEquals(listOf("15.00", "35.00", "65.00"), changed.displayLines().map { Amounts.format(it.total!!) })
+        assertEquals("60.00", Amounts.format(changed.total))
+    }
+
+    @Test
+    fun `invalid and incomplete drafts have no projected total`() {
+        assertNull(tapeOf("9", "/", "0").displayLines().last().total)
+        assertNull(tapeOf("2", "+", "(", "3").displayLines().last().total)
+        assertEquals("225.00", Amounts.format(tapeOf("15000", "*", "1", ".", "5", "%").displayLines().last().total!!))
+    }
+
     private fun tapeOf(vararg keys: String): Tape {
         var tape = Tape()
         keys.forEach { key ->

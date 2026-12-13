@@ -37,7 +37,7 @@ object TapePdf {
         }
 
         val rows = tape.rows
-        val amounts = rows.map { Amounts.format(it.amount) }
+        val amounts = rows.map { Amounts.formatOperand(it.amount) }
         val totalText = Amounts.format(tape.total)
         val columnRight = PAGE_WIDTH - MARGIN
         val amountWidth = amountPaint.measureText(
@@ -66,7 +66,7 @@ object TapePdf {
                 } else {
                     row.operator?.symbol ?: "+"
                 }
-                val body = amounts[index].removePrefix("-")
+                val body = if (index == 0) amounts[index].removePrefix("-") else amounts[index]
                 canvas.drawText(sign, MARGIN, y, amountPaint)
                 canvas.drawText(body, columnRight - amountPaint.measureText(body), y, amountPaint)
                 if (row.expression != null) {

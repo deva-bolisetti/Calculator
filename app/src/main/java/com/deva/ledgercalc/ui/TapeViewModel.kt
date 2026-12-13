@@ -92,6 +92,15 @@ class TapeViewModel(application: Application) : AndroidViewModel(application) {
 
     fun clear() = update { TapeEngine.clear(it) }
 
+    fun changeEditedDigits(text: String): Boolean {
+        val draft = _tape.value.draft
+        if (!draft.isEditing || !numericDraft.matches(text)) return false
+        update { it.copy(draft = it.draft.copy(digits = text, expression = null, percent = false), error = null) }
+        return true
+    }
+
+    private val numericDraft = Regex("-?[0-9]*([.][0-9]*)?")
+
     fun editRow(id: Long) = update { TapeEngine.editRow(it, id) }
 
     fun cancelEdit() = update { TapeEngine.cancelEdit(it) }
@@ -112,6 +121,29 @@ class TapeViewModel(application: Application) : AndroidViewModel(application) {
         if (restored == _tape.value) return
         _tape.value = restored
         store.save(restored)
+    }
+
+    fun combineHistory(ids: List<Long>, operator: Operator): Boolean {
+        val entries = _history.value
+        val sources = ids.toSet()
+        if (ids.size < 2 || sources.size != ids.size || !operator.isAdditive) return false
+        val byId = entries.associateBy { it.id }
+        val rows = ids.mapIndexed { index, id ->
+            val source = byId[id] ?: return false
+            TapeRow(index + 1L, if (index == 0) null else operator, source.displayedTotal)
+        }
+        val current = _tape.value
+        val session = maxOf(current.nextSessionId, current.sessionId + 1, entries.maxOf { it.id } + 1)
+        val next = TapeEngine.open(current, rows, session).copy(sealed = true)
+        val entry = HistoryEntry(session, rows, System.currentTimeMillis())
+        // Keep every selected source, even when combining a completely full history.
+        val otherSlots = (HistoryBook.MAX_ENTRIES - sources.size - 1).coerceAtLeast(0)
+        val retained = entries.filter { it.id in sources } + entries.filterNot { it.id in sources }.take(otherSlots)
+        val history = HistoryBook.upsert(retained, entry, maxOf(HistoryBook.MAX_ENTRIES, retained.size + 1))
+        store.saveCalculation(next, history)
+        _history.value = history
+        _tape.value = next
+        return true
     }
 
     fun deleteHistory(id: Long) = dropHistory(id)
