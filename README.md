@@ -2,9 +2,9 @@
 
 LedgerCalc is an Android calculator with an editable calculation tape. Each row shows the operation and its running total, so you can see how a result was reached and correct an earlier entry.
 
-Version 2.1.1 fixes the startup crash in 2.1 on the Motorola Edge 60 Pro.
+Version 2.1.2 makes more room for calculations on smaller screens. The compact layout keeps **Clear** at the bottom of the keypad and moves **History** to the clock icon at the top.
 
-**[Download LedgerCalc 2.1.1 for Android (APK)](https://github.com/deva-bolisetti/Calculator/releases/download/v2.1.1/LedgerCalc-2.1.1.apk)** · [Release notes](https://github.com/deva-bolisetti/Calculator/releases/tag/v2.1.1)
+**[Download LedgerCalc 2.1.2 for Android (APK)](https://github.com/deva-bolisetti/Calculator/releases/download/v2.1.2/LedgerCalc-2.1.2.apk)** · [Release notes](https://github.com/deva-bolisetti/Calculator/releases/tag/v2.1.2)
 
 ## Install
 
@@ -30,8 +30,8 @@ On macOS or Linux, use `./gradlew assembleDebug testDebugUnitTest`.
 
 ## Verify the download
 
-The SHA-256 checksum for `LedgerCalc-2.1.1.apk` is:
+The SHA-256 checksum for `LedgerCalc-2.1.2.apk` should match this value.
 
 ```text
-2bcdaef4b072a205a1deb3b3c05128400b9f68092379389d4d727185e5b36a70
+739a57bebb1a5de442a43556e11a2bea84ea1e8f09c3b36e746d38bff072d147
 ```

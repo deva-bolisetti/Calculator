@@ -34,7 +34,7 @@ import com.deva.ledgercalc.domain.displayLines
 @Composable
 fun TapeList(
     tape: Tape, onRowClick: (Long) -> Unit, field: TextFieldValue,
-    onFieldChange: (TextFieldValue) -> Unit, modifier: Modifier = Modifier
+    onFieldChange: (TextFieldValue) -> Unit, compact: Boolean, modifier: Modifier = Modifier
 ) {
     val lines = remember(tape) { tape.displayLines() }
     val colors = MaterialTheme.colorScheme
@@ -92,14 +92,15 @@ fun TapeList(
         val pending = tape.draft.pendingOperator?.symbol?.takeIf { !tape.sealed && lines.none { it.status != null } }
         Surface(Modifier.fillMaxWidth().padding(top = 8.dp), shape = RoundedCornerShape(20.dp),
             color = colors.primary, contentColor = colors.onPrimary) {
-            Column(Modifier.padding(horizontal = 18.dp, vertical = 12.dp)) {
+            Column(Modifier.padding(horizontal = 18.dp, vertical = if (compact) 5.dp else 12.dp)) {
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
                     Text(if (tape.sealed) "Final total" else "Live total", style = MaterialTheme.typography.labelLarge)
                     pending?.let { Text(it, style = MaterialTheme.typography.labelLarge) }
                 }
                 Text(if (lines.isEmpty()) "0.00" else lines.last().total?.let(Amounts::format) ?: "—",
                     Modifier.align(Alignment.End).horizontalScroll(rememberScrollState(), reverseScrolling = true),
-                    softWrap = false, style = MaterialTheme.typography.displayLarge)
+                    softWrap = false,
+                    style = if (compact) MaterialTheme.typography.headlineLarge else MaterialTheme.typography.displayLarge)
             }
         }
     }

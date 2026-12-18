@@ -24,6 +24,7 @@ import com.deva.ledgercalc.domain.Operator
 
 @Composable
 fun Keypad(
+    compact: Boolean,
     onDigit: (Char) -> Unit,
     onDecimal: () -> Unit,
     onOperator: (Operator) -> Unit,
@@ -40,34 +41,34 @@ fun Keypad(
         Column(
             modifier = modifier
                 .fillMaxWidth()
-                .padding(horizontal = 10.dp, vertical = 8.dp),
-            verticalArrangement = Arrangement.spacedBy(8.dp)
+                .padding(horizontal = 10.dp, vertical = if (compact) 4.dp else 8.dp),
+            verticalArrangement = Arrangement.spacedBy(if (compact) 4.dp else 8.dp)
         ) {
-            KeyRow {
+            KeyRow(compact) {
                 DigitKey('7', onDigit, Modifier.weight(1f))
                 DigitKey('8', onDigit, Modifier.weight(1f))
                 DigitKey('9', onDigit, Modifier.weight(1f))
                 OperatorKey(Operator.DIVIDE, onOperator, Modifier.weight(1f))
             }
-            KeyRow {
+            KeyRow(compact) {
                 DigitKey('4', onDigit, Modifier.weight(1f))
                 DigitKey('5', onDigit, Modifier.weight(1f))
                 DigitKey('6', onDigit, Modifier.weight(1f))
                 OperatorKey(Operator.TIMES, onOperator, Modifier.weight(1f))
             }
-            KeyRow {
+            KeyRow(compact) {
                 DigitKey('1', onDigit, Modifier.weight(1f))
                 DigitKey('2', onDigit, Modifier.weight(1f))
                 DigitKey('3', onDigit, Modifier.weight(1f))
                 OperatorKey(Operator.MINUS, onOperator, Modifier.weight(1f))
             }
-            KeyRow {
+            KeyRow(compact) {
                 DigitKey('0', onDigit, Modifier.weight(1f))
                 FunctionKey(".", onDecimal, Modifier.weight(1f))
                 EqualsKey(onEquals, Modifier.weight(1f))
                 OperatorKey(Operator.PLUS, onOperator, Modifier.weight(1f))
             }
-            KeyRow {
+            KeyRow(compact) {
                 FunctionKey("Clear", onClear, Modifier.weight(1.2f), enabled = clearEnabled)
                 FunctionKey("(", onOpenBracket, Modifier.weight(1f))
                 FunctionKey(")", onCloseBracket, Modifier.weight(1f))
@@ -79,10 +80,11 @@ fun Keypad(
 }
 
 @Composable
-private fun KeyRow(content: @Composable androidx.compose.foundation.layout.RowScope.() -> Unit) {
+private fun KeyRow(compact: Boolean, content: @Composable androidx.compose.foundation.layout.RowScope.() -> Unit) {
     Row(
         modifier = Modifier
-            .fillMaxWidth(),
+            .fillMaxWidth()
+            .padding(vertical = if (compact) 0.dp else 2.dp),
         horizontalArrangement = Arrangement.spacedBy(8.dp),
         content = content
     )
@@ -92,7 +94,7 @@ private fun KeyRow(content: @Composable androidx.compose.foundation.layout.RowSc
 private fun DigitKey(digit: Char, onDigit: (Char) -> Unit, modifier: Modifier = Modifier) {
     Button(
         onClick = { onDigit(digit) },
-        modifier = modifier.heightIn(min = 52.dp),
+        modifier = modifier.heightIn(min = 48.dp),
         contentPadding = PaddingValues(horizontal = 4.dp, vertical = 8.dp),
         shape = RoundedCornerShape(12.dp),
         colors = ButtonDefaults.buttonColors(
@@ -112,7 +114,7 @@ private fun OperatorKey(
 ) {
     Button(
         onClick = { onOperator(operator) },
-        modifier = modifier.heightIn(min = 52.dp),
+        modifier = modifier.heightIn(min = 48.dp),
         contentPadding = PaddingValues(horizontal = 4.dp, vertical = 8.dp),
         shape = RoundedCornerShape(12.dp),
         colors = ButtonDefaults.buttonColors(
@@ -135,7 +137,7 @@ private fun FunctionKey(
     Button(
         onClick = onClick,
         enabled = enabled,
-        modifier = modifier.heightIn(min = 52.dp),
+        modifier = modifier.heightIn(min = 48.dp),
         contentPadding = PaddingValues(horizontal = 4.dp, vertical = 8.dp),
         shape = RoundedCornerShape(12.dp),
         colors = ButtonDefaults.buttonColors(
@@ -158,7 +160,7 @@ private fun FunctionKey(
 private fun EqualsKey(onEquals: () -> Unit, modifier: Modifier = Modifier) {
     Button(
         onClick = onEquals,
-        modifier = modifier.heightIn(min = 52.dp),
+        modifier = modifier.heightIn(min = 48.dp),
         contentPadding = PaddingValues(horizontal = 4.dp, vertical = 8.dp),
         shape = RoundedCornerShape(12.dp),
         colors = ButtonDefaults.buttonColors(
