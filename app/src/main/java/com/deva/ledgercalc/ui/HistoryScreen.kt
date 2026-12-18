@@ -30,6 +30,7 @@ import androidx.compose.foundation.lazy.grid.GridItemSpan
 import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.DeleteOutline
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
@@ -54,15 +55,13 @@ import java.util.Date
 @Composable
 fun HistoryScreen(
     entries: List<HistoryEntry>,
+    onBack: (() -> Unit)?,
     onOpen: (Long) -> Unit,
     onDelete: (Long) -> Unit,
     onCombine: (List<Long>, Operator) -> Unit,
     modifier: Modifier = Modifier
 ) {
-    if (entries.isEmpty()) {
-        EmptyHistory(modifier)
-        return
-    }
+
 
     var selecting by rememberSaveable { mutableStateOf(false) }
     var ids by rememberSaveable { mutableStateOf(longArrayOf()) }
@@ -71,12 +70,21 @@ fun HistoryScreen(
     Column(modifier.fillMaxSize().padding(horizontal = 16.dp)) {
         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.SpaceBetween) {
-            Text("History", style = MaterialTheme.typography.headlineMedium)
+            if (onBack != null) {
+                IconButton(onClick = onBack) {
+                    Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Calculator")
+                }
+            }
+            Text("History", Modifier.weight(1f), style = MaterialTheme.typography.titleLarge)
             TextButton(enabled = selecting || entries.size >= 2, onClick = {
                 selecting = !selecting
                 ids = longArrayOf()
                 operator = Operator.PLUS
             }) { Text(if (selecting) "Cancel" else "Select results") }
+        }
+        if (entries.isEmpty()) {
+            EmptyHistory()
+            return@Column
         }
         LazyVerticalGrid(
             columns = GridCells.Adaptive(292.dp),

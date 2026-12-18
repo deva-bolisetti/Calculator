@@ -53,8 +53,11 @@ fun LedgerApp(viewModel: TapeViewModel) {
 
     BoxWithConstraints(Modifier.fillMaxSize()) {
         val useRail = maxWidth >= 600.dp
+        val compact = !useRail && (maxWidth <= 380.dp || maxHeight < 740.dp)
+        val showCalculator = { tab = Tab.CALCULATOR }
+        BackHandler(enabled = compact && tab == Tab.HISTORY) { showCalculator() }
         Scaffold(bottomBar = {
-            if (!useRail) {
+            if (!useRail && !compact) {
                 NavigationBar(containerColor = MaterialTheme.colorScheme.surface) {
                     Tab.entries.forEach { item ->
                         NavigationBarItem(
@@ -83,10 +86,13 @@ fun LedgerApp(viewModel: TapeViewModel) {
                 when (tab) {
                     Tab.CALCULATOR -> CalculatorScreen(
                         viewModel = viewModel,
+                        compact = compact,
+                        onHistory = { tab = Tab.HISTORY },
                         onAbout = { showAbout = true }
                     )
                     Tab.HISTORY -> HistoryScreen(
                         entries = history,
+                        onBack = if (compact) showCalculator else null,
                         onOpen = { id ->
                             viewModel.openFromHistory(id)
                             tab = Tab.CALCULATOR

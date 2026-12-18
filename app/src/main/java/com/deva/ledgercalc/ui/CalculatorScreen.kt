@@ -15,6 +15,7 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.Undo
+import androidx.compose.material.icons.filled.History
 import androidx.compose.material.icons.filled.MoreVert
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
@@ -49,7 +50,7 @@ import kotlinx.coroutines.launch
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun CalculatorScreen(viewModel: TapeViewModel, onAbout: () -> Unit = {}) {
+fun CalculatorScreen(viewModel: TapeViewModel, compact: Boolean, onHistory: () -> Unit, onAbout: () -> Unit) {
     val tape by viewModel.tape.collectAsStateWithLifecycle()
     val context = LocalContext.current
     val snackbar = remember { SnackbarHostState() }
@@ -94,6 +95,11 @@ fun CalculatorScreen(viewModel: TapeViewModel, onAbout: () -> Unit = {}) {
                 containerColor = MaterialTheme.colorScheme.background
             ),
             actions = {
+                if (compact) {
+                    IconButton(onClick = onHistory) {
+                        Icon(Icons.Filled.History, contentDescription = "History")
+                    }
+                }
                 IconButton(
                     onClick = { viewModel.undo() },
                     enabled = tape.rows.isNotEmpty() || tape.draft.hasAmount || tape.archived != null
@@ -119,10 +125,10 @@ fun CalculatorScreen(viewModel: TapeViewModel, onAbout: () -> Unit = {}) {
 
         BoxWithConstraints(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
             val wide = maxWidth >= 600.dp
-            val short = maxHeight < 510.dp
+            val short = maxHeight < (if (compact) 410.dp else 510.dp)
             val tapePane: @Composable (Modifier) -> Unit = { pane ->
                 Column(pane.verticalScroll(scrollState), verticalArrangement = Arrangement.Bottom) {
-                    TapeList(tape, viewModel::editRow, field, ::changeField, Modifier.fillMaxWidth())
+                    TapeList(tape, viewModel::editRow, field, ::changeField, compact, Modifier.fillMaxWidth())
                     tape.error?.let {
                         Text(it, Modifier.padding(horizontal = 20.dp, vertical = 6.dp),
                             color = MaterialTheme.colorScheme.error)
@@ -131,6 +137,7 @@ fun CalculatorScreen(viewModel: TapeViewModel, onAbout: () -> Unit = {}) {
             }
             val keys: @Composable () -> Unit = {
                 Keypad(
+                    compact = compact,
                     onDigit = { if (editingNumber) editAtCursor(it.toString()) else viewModel.digit(it) },
                     onDecimal = { if (editingNumber) editAtCursor(".") else viewModel.decimal() },
                     onOperator = viewModel::operator,
