@@ -5,7 +5,6 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.material3.NavigationRail
 import androidx.compose.material3.NavigationRailItem
-import androidx.compose.material3.MaterialTheme
 import androidx.compose.ui.unit.dp
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.layout.fillMaxSize
@@ -14,8 +13,6 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Calculate
 import androidx.compose.material.icons.filled.History
 import androidx.compose.material3.Icon
-import androidx.compose.material3.NavigationBar
-import androidx.compose.material3.NavigationBarItem
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -32,13 +29,7 @@ private enum class Tab(val label: String, val icon: ImageVector) {
     HISTORY("History", Icons.Filled.History)
 }
 
-/**
- * Two-tab shell. The calculator keeps its own scaffold and toolbar; history is a plain list, so
- * this only owns the bottom bar and the selected tab.
- *
- * About is not a tab: it is a detail page opened from the calculator toolbar, so it takes over the
- * whole body and hides the bottom bar while it is showing.
- */
+/** Phones open History from the toolbar. Large windows use a navigation rail. */
 @Composable
 fun LedgerApp(viewModel: TapeViewModel) {
     var tab by rememberSaveable { mutableStateOf(Tab.CALCULATOR) }
@@ -52,24 +43,12 @@ fun LedgerApp(viewModel: TapeViewModel) {
     }
 
     BoxWithConstraints(Modifier.fillMaxSize()) {
-        val useRail = maxWidth >= 600.dp
+        val useRail = minOf(maxWidth, maxHeight) >= 600.dp
         val compact = !useRail && (maxWidth <= 380.dp || maxHeight < 740.dp)
+        val showHistory = { tab = Tab.HISTORY }
         val showCalculator = { tab = Tab.CALCULATOR }
-        BackHandler(enabled = compact && tab == Tab.HISTORY) { showCalculator() }
-        Scaffold(bottomBar = {
-            if (!useRail && !compact) {
-                NavigationBar(containerColor = MaterialTheme.colorScheme.surface) {
-                    Tab.entries.forEach { item ->
-                        NavigationBarItem(
-                            selected = tab == item,
-                            onClick = { tab = item },
-                            icon = { Icon(item.icon, contentDescription = null) },
-                            label = { Text(item.label) }
-                        )
-                    }
-                }
-            }
-        }) { padding ->
+        BackHandler(enabled = !useRail && tab == Tab.HISTORY) { showCalculator() }
+        Scaffold { padding ->
             Row(Modifier.fillMaxSize().padding(padding)) {
                 if (useRail) {
                     NavigationRail(windowInsets = WindowInsets(0, 0, 0, 0)) {
@@ -87,12 +66,12 @@ fun LedgerApp(viewModel: TapeViewModel) {
                     Tab.CALCULATOR -> CalculatorScreen(
                         viewModel = viewModel,
                         compact = compact,
-                        onHistory = { tab = Tab.HISTORY },
+                        onHistory = if (useRail) null else showHistory,
                         onAbout = { showAbout = true }
                     )
                     Tab.HISTORY -> HistoryScreen(
                         entries = history,
-                        onBack = if (compact) showCalculator else null,
+                        onBack = if (!useRail) showCalculator else null,
                         onOpen = { id ->
                             viewModel.openFromHistory(id)
                             tab = Tab.CALCULATOR
