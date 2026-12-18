@@ -50,7 +50,7 @@ import kotlinx.coroutines.launch
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun CalculatorScreen(viewModel: TapeViewModel, compact: Boolean, onHistory: () -> Unit, onAbout: () -> Unit) {
+fun CalculatorScreen(viewModel: TapeViewModel, compact: Boolean, onHistory: (() -> Unit)?, onAbout: () -> Unit) {
     val tape by viewModel.tape.collectAsStateWithLifecycle()
     val context = LocalContext.current
     val snackbar = remember { SnackbarHostState() }
@@ -95,7 +95,7 @@ fun CalculatorScreen(viewModel: TapeViewModel, compact: Boolean, onHistory: () -
                 containerColor = MaterialTheme.colorScheme.background
             ),
             actions = {
-                if (compact) {
+                if (onHistory != null) {
                     IconButton(onClick = onHistory) {
                         Icon(Icons.Filled.History, contentDescription = "History")
                     }
