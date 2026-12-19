@@ -52,10 +52,7 @@ data class Tape(
     val isEmpty: Boolean get() = rows.isEmpty() && !draft.hasAmount
 
     val preview: String
-        get() = when {
-            draft.isBracketOpen -> draft.bracketText.orEmpty()
-            else -> draft.digits
-        }
+        get() = draft.bracketText ?: draft.expression?.takeIf { it.startsWith('(') } ?: draft.digits
 
     companion object {
         fun evaluate(rows: List<TapeRow>): BigDecimal {
@@ -85,6 +82,24 @@ data class Tape(
 object TapeEngine {
 
     private const val MAX_DIGITS = 15
+    private val numericDraft = Regex("-?[0-9]*([.][0-9]*)?")
+
+    /** Cursor edits may temporarily leave an incomplete group. Never commit its previous value. */
+    fun editText(draft: Draft, text: String): Draft? {
+        if (!draft.isEditing) return null
+        if (numericDraft.matches(text)) {
+            return draft.copy(digits = text, expression = null, bracketText = null, percent = false)
+        }
+        if (!text.startsWith('(') || text.any { !it.isDigit() && it !in "().+−-×÷" }) return null
+        return evaluatedGroup(draft, text)
+            ?: draft.copy(digits = "", expression = null, bracketText = text, percent = false)
+    }
+
+    private fun evaluatedGroup(draft: Draft, text: String): Draft? {
+        val value = Expression.evaluate(text) ?: return null
+        return draft.copy(digits = value.stripTrailingZeros().toPlainString(),
+            expression = text, bracketText = null, percent = false)
+    }
 
     fun digit(tape: Tape, char: Char): Tape {
         if (!char.isDigit()) return tape
@@ -190,17 +205,8 @@ object TapeEngine {
             return tape.copy(draft = draft.copy(bracketText = next), error = null)
         }
 
-        val value = Expression.evaluate(next)
-            ?: return tape.copy(error = "Check the expression", draft = draft)
-        return tape.copy(
-            draft = draft.copy(
-                digits = value.stripTrailingZeros().toPlainString(),
-                expression = next,
-                bracketText = null,
-                percent = false
-            ),
-            error = null
-        )
+        val group = evaluatedGroup(draft, next) ?: return tape.copy(error = "Check the expression")
+        return tape.copy(draft = group, error = null)
     }
 
     fun backspace(tape: Tape): Tape {

@@ -60,7 +60,7 @@ fun TapeList(
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 Column(Modifier.weight(1f)) {
-                    if (active && !tape.draft.isBracketOpen) {
+                    if (active) {
                         val focus = remember(line.rowId) { FocusRequester() }
                         Row(verticalAlignment = Alignment.CenterVertically) {
                             tape.draft.pendingOperator?.let { Text(it.symbol + " ") }
