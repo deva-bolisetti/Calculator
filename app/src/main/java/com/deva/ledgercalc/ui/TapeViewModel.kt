@@ -92,14 +92,11 @@ class TapeViewModel(application: Application) : AndroidViewModel(application) {
 
     fun clear() = update { TapeEngine.clear(it) }
 
-    fun changeEditedDigits(text: String): Boolean {
-        val draft = _tape.value.draft
-        if (!draft.isEditing || !numericDraft.matches(text)) return false
-        update { it.copy(draft = it.draft.copy(digits = text, expression = null, percent = false), error = null) }
+    fun changeEditedText(text: String): Boolean {
+        val draft = TapeEngine.editText(_tape.value.draft, text) ?: return false
+        update { it.copy(draft = draft, error = null) }
         return true
     }
-
-    private val numericDraft = Regex("-?[0-9]*([.][0-9]*)?")
 
     fun editRow(id: Long) = update { TapeEngine.editRow(it, id) }
 

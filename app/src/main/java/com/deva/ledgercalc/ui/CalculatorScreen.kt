@@ -60,13 +60,15 @@ fun CalculatorScreen(viewModel: TapeViewModel, compact: Boolean, onHistory: (() 
     val scrollState = rememberScrollState()
 
     val draft = tape.draft
-    val editingNumber = draft.isEditing && !draft.isBracketOpen
+    val text = tape.preview
     var selection by rememberSaveable(draft.editingId, stateSaver = TextFieldValue.Saver) {
-        mutableStateOf(TextFieldValue(draft.digits, TextRange(draft.digits.length)))
+        mutableStateOf(TextFieldValue(text, TextRange(text.length)))
     }
-    val field = selection.copy(text = draft.digits)
+    val field = if (selection.text == text) selection else TextFieldValue(text, TextRange(text.length))
+    val insideGroup = draft.isEditing && text.startsWith('(') && field.selection.min < text.length
+    val editHere = draft.isEditing && (!draft.isBracketOpen || insideGroup)
     fun changeField(next: TextFieldValue) {
-        if (next.text != field.text && !viewModel.changeEditedDigits(next.text)) return
+        if (next.text != field.text && !viewModel.changeEditedText(next.text)) return
         selection = next
     }
     fun editAtCursor(insert: String) {
@@ -138,14 +140,14 @@ fun CalculatorScreen(viewModel: TapeViewModel, compact: Boolean, onHistory: (() 
             val keys: @Composable () -> Unit = {
                 Keypad(
                     compact = compact,
-                    onDigit = { if (editingNumber) editAtCursor(it.toString()) else viewModel.digit(it) },
-                    onDecimal = { if (editingNumber) editAtCursor(".") else viewModel.decimal() },
-                    onOperator = viewModel::operator,
+                    onDigit = { if (editHere) editAtCursor(it.toString()) else viewModel.digit(it) },
+                    onDecimal = { if (editHere) editAtCursor(".") else viewModel.decimal() },
+                    onOperator = { if (insideGroup) editAtCursor(it.symbol) else viewModel.operator(it) },
                     onEquals = viewModel::equals,
                     onPercent = viewModel::percent,
-                    onOpenBracket = viewModel::openBracket,
-                    onCloseBracket = viewModel::closeBracket,
-                    onBackspace = { if (editingNumber) editAtCursor("") else viewModel.backspace() },
+                    onOpenBracket = { if (insideGroup) editAtCursor("(") else viewModel.openBracket() },
+                    onCloseBracket = { if (insideGroup) editAtCursor(")") else viewModel.closeBracket() },
+                    onBackspace = { if (editHere) editAtCursor("") else viewModel.backspace() },
                     onClear = { confirmClear = true },
                     clearEnabled = tape.rows.isNotEmpty()
                 )
