@@ -8,9 +8,11 @@ LedgerCalc is an Android calculator with an editable calculation tape. Each row 
 
 ## See LedgerCalc in action
 
-[![LedgerCalc walkthrough showing running totals, row editing and percentages](docs/ledgercalc-demo.gif)](https://github.com/deva-bolisetti/Calculator/releases/download/v2.1.4/LedgerCalc-2.1.4-demo.mp4)
+[![LedgerCalc walkthrough showing running totals, row editing, percentages and adding saved History results](docs/ledgercalc-demo.gif)](https://github.com/deva-bolisetti/Calculator/releases/download/v2.1.4/LedgerCalc-2.1.4-walkthrough.mp4)
 
-[Download the full video (MP4)](https://github.com/deva-bolisetti/Calculator/releases/download/v2.1.4/LedgerCalc-2.1.4-demo.mp4)
+[Download the walkthrough (MP4, 39 seconds)](https://github.com/deva-bolisetti/Calculator/releases/download/v2.1.4/LedgerCalc-2.1.4-walkthrough.mp4)
+
+**Add results from History** (0:23) — Tap the clock icon, choose **Select results**, then tap **225** and **70**. Choose **Add** and **Save as new tape**. The new tape shows `225 + 70 = 295`, and History keeps both original calculations.
 
 ## Install
 
