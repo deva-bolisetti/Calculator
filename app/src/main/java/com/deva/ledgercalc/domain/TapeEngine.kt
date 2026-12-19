@@ -91,14 +91,14 @@ object TapeEngine {
         val start = restartIfSealed(tape)
         val draft = start.draft
 
-        if (draft.isEditing) {
-            val digits = replaceDigits(draft.digits, char)
-            return start.copy(draft = draft.copy(digits = digits, expression = null, percent = false), error = null)
-        }
-
         if (draft.isBracketOpen) {
             val text = appendToBracket(draft.bracketText.orEmpty(), char)
             return start.copy(draft = draft.copy(bracketText = text), error = null)
+        }
+
+        if (draft.isEditing) {
+            val digits = replaceDigits(draft.digits, char)
+            return start.copy(draft = draft.copy(digits = digits, expression = null, percent = false), error = null)
         }
 
         val digits = appendDigit(draft.digits, char)
@@ -109,11 +109,6 @@ object TapeEngine {
     fun decimal(tape: Tape): Tape {
         val start = restartIfSealed(tape)
         val draft = start.draft
-        if (draft.isEditing) {
-            if (draft.digits.contains('.')) return start
-            val digits = if (draft.digits.isEmpty()) "0." else draft.digits + "."
-            return start.copy(draft = draft.copy(digits = digits, expression = null, percent = false))
-        }
         if (draft.isBracketOpen) {
             val body = draft.bracketText.orEmpty()
             val lastNumber = body.takeLastWhile { it.isDigit() || it == '.' }
@@ -173,8 +168,12 @@ object TapeEngine {
         if (draft.isBracketOpen) {
             return start.copy(draft = draft.copy(bracketText = draft.bracketText.orEmpty() + "("))
         }
-        if (draft.hasAmount) return start
-        return start.copy(draft = draft.copy(bracketText = "(", digits = "", expression = null, percent = false))
+        if (draft.hasAmount && !draft.isEditing) return start
+        val operand = draft.expression?.takeIf { it.startsWith("(") } ?: draft.digits
+        return start.copy(
+            draft = draft.copy(bracketText = "(" + operand, digits = "", expression = null, percent = false),
+            error = null
+        )
     }
 
     fun closeBracket(tape: Tape): Tape {
@@ -412,9 +411,9 @@ object TapeEngine {
 
     private fun appendOperatorToBracket(body: String, operator: Operator): String {
         if (body.isEmpty()) return body
-        if (body.last() == '(' || body.last() == '+' || body.last() == '-' ||
-            body.last() == '×' || body.last() == '÷'
-        ) {
+        if (body.endsWith('(')) return if (operator.isAdditive) body + operator.symbol else body
+        if (body.last() in "+-−×÷") {
+            if (body.dropLast(1).endsWith('(') && !operator.isAdditive) return body
             return body.dropLast(1) + operator.symbol
         }
         return body + operator.symbol

@@ -7,6 +7,37 @@ import org.junit.Test
 import java.math.BigDecimal
 
 class TapeEngineTest {
+    @Test
+    fun `digits and decimals after plus and open bracket stay visible during an edit`() {
+        val tape = tapeOf("10", "+", "2", "=")
+        val edit = TapeEngine.backspace(TapeEngine.editRow(tape, tape.rows.last().id))
+        val open = TapeEngine.openBracket(edit)
+        val decimal = TapeEngine.decimal(TapeEngine.digit(open, '4'))
+        val typed = TapeEngine.digit(decimal, '5')
+        assertEquals("+ (4.5", typed.displayLines().last().entry)
+        val saved = TapeEngine.equals(TapeEngine.closeBracket(typed))
+        assertEquals("14.50", Amounts.format(saved.total))
+        assertEquals(tape.rows.map { it.id }, saved.rows.map { it.id })
+    }
+
+    @Test
+    fun `opening a bracket keeps the edited value and recalculates later rows`() {
+        val tape = tapeOf("10", "+", "20", "+", "30", "=")
+        val open = TapeEngine.openBracket(TapeEngine.editRow(tape, tape.rows[1].id))
+        assertEquals("(20", open.draft.bracketText)
+        val times = TapeEngine.operator(open, Operator.TIMES)
+        val saved = TapeEngine.equals(TapeEngine.closeBracket(TapeEngine.digit(times, '3')))
+        assertEquals("(20×3)", saved.rows[1].expression)
+        assertEquals("100.00", Amounts.format(saved.total))
+        assertEquals(tape.rows.map { it.id }, saved.rows.map { it.id })
+    }
+
+    @Test
+    fun `a new bracket after plus accepts a signed value without losing the opening bracket`() {
+        val tape = tapeOf("10", "+", "(", "-", "2", ")", "=")
+        assertNull(tape.error)
+        assertEquals("8.00", Amounts.format(tape.total))
+    }
 
     @Test
     fun `fractional percentage retains precision through equals and row editing`() {
